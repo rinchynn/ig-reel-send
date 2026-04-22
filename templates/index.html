@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instagram Reel Sender</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        #logs { scrollbar-width: thin; }
+        #logs::-webkit-scrollbar { width: 6px; }
+        #logs::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
+        .log-line { animation: fadeIn 0.2s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        .pulse-dot { animation: pulse-dot 1.2s infinite; }
+    </style>
+</head>
+<body class="bg-gray-950 text-white min-h-screen">
+    <div class="max-w-2xl mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 bg-clip-text text-transparent">
+                💕 Instagram Reel Sender
+            </h1>
+            <p class="text-gray-400 mt-2 text-sm">Нэвтэрч ороод hashtag-аар reel илгээгээрэй</p>
+        </div>
+
+        <!-- Login Form -->
+        <div id="loginSection">
+            <!-- About -->
+            <div class="bg-gray-900/60 rounded-xl p-5 border border-gray-800/50 mb-4 text-sm text-gray-400 leading-relaxed">
+                <p class="text-gray-200 font-medium mb-2">IRS гэж юу вэ?</p>
+                <p class="mb-3">Instagram Reel Sender нь таны сонгосон <span class="text-purple-400">hashtag</span>-аар reel хайж, сонгосон хүмүүс рүү автоматаар DM-ээр илгээдэг хэрэгсэл юм.</p>
+                <div class="space-y-1.5 text-xs text-gray-500">
+                    <p>📌 Тухайн Hashtag-тай reel-үүдийг автоматаар хайна</p>
+                    <p>📌 Олон хүнд Group үүсгэж зэрэг илгээх боломжтой</p>
+                    <p>📌 Олон Hashtag бичвэл бүгдийг агуулсан reel-үүдийг шүүнэ</p>
+                    <p>📌 Давхардсан reel дахин илгээхгүй</p>
+                </div>
+            </div>
+
+            <div class="bg-gray-900 rounded-xl p-6 border border-gray-800 mb-4">
+                <h2 class="text-lg font-semibold mb-4 text-gray-200">🔐 Нэвтрэх</h2>
+                <div class="space-y-3">
+                    <div>
+                        <label class="text-xs text-gray-500 uppercase tracking-wide block mb-1">Instagram хаяг</label>
+                        <input id="loginUsername" type="text" placeholder="username"
+                            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition placeholder-gray-600" />
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-500 uppercase tracking-wide block mb-1">Нууц үг</label>
+                        <input id="loginPassword" type="password" placeholder="••••••••"
+                            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition placeholder-gray-600" />
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-500 uppercase tracking-wide block mb-1">Proxy <span class="text-gray-600 normal-case">(заавал биш)</span></label>
+                        <input id="loginProxy" type="text" placeholder="http://user:pass@host:port"
+                            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition placeholder-gray-600" />
+                    </div>
+                    <button id="loginBtn" onclick="doLogin()"
+                        class="w-full bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white font-medium px-6 py-3 rounded-lg text-sm transition-all active:scale-95 mt-2">
+                        Нэвтрэх
+                    </button>
+                    <p id="loginError" class="text-red-400 text-xs hidden mt-2"></p>
+                    <p id="loginLoading" class="text-purple-300 text-xs hidden mt-2">⏳ Нэвтэрч байна... хүлээнэ үү</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main App (hidden until logged in) -->
+        <div id="appSection" class="hidden">
+            <!-- Status Cards -->
+            <div class="grid grid-cols-3 gap-3 mb-6">
+                <div class="bg-gray-900 rounded-xl p-4 border border-gray-800">
+                    <p class="text-xs text-gray-500 uppercase tracking-wide">Аккаунт</p>
+                    <p id="account" class="text-sm font-medium mt-1 text-gray-400">Холбогдоогүй</p>
+                </div>
+                <div class="bg-gray-900 rounded-xl p-4 border border-gray-800">
+                    <p class="text-xs text-gray-500 uppercase tracking-wide">Нийт илгээсэн</p>
+                    <p id="totalSent" class="text-2xl font-bold mt-1 text-green-400">0</p>
+                </div>
+                <div class="bg-gray-900 rounded-xl p-4 border border-gray-800">
+                    <p class="text-xs text-gray-500 uppercase tracking-wide">Одоогийн batch</p>
+                    <p id="batchProgress" class="text-2xl font-bold mt-1 text-blue-400">0/0</p>
+                </div>
+            </div>
+
+            <!-- Target Management -->
+            <div class="bg-gray-900 rounded-xl p-4 border border-gray-800 mb-4">
+                <label class="text-xs text-gray-500 uppercase tracking-wide block mb-2">Илгээх хүмүүс</label>
+                <div class="flex gap-2 mb-3">
+                    <input id="targetInput" type="text" placeholder="username оруулна уу"
+                        class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition placeholder-gray-600" />
+                    <button onclick="addTarget()"
+                        class="bg-green-600 hover:bg-green-500 text-white font-medium px-4 py-2.5 rounded-lg text-sm transition-all active:scale-95">
+                        + Нэмэх
+                    </button>
+                </div>
+                <div id="targetList" class="space-y-2">
+                    <p class="text-gray-600 text-xs">Хүн нэмээгүй байна</p>
+                </div>
+            </div>
+
+            <!-- Hashtag Input -->
+            <div class="bg-gray-900 rounded-xl p-4 border border-gray-800 mb-4">
+                <label class="text-xs text-gray-500 uppercase tracking-wide block mb-2">Hashtag</label>
+                <div class="flex gap-2">
+                    <input id="hashtagInput" type="text" placeholder="жнь: cute эсвэл liloandstitch,disney"
+                        class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition placeholder-gray-600" />
+                    <button id="sendBtn" onclick="startSend()"
+                        class="bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white font-medium px-6 py-3 rounded-lg text-sm transition-all active:scale-95">
+                        Илгээх
+                    </button>
+                    <button id="stopBtn" onclick="stopSend()"
+                        class="hidden bg-red-600 hover:bg-red-500 text-white font-medium px-6 py-3 rounded-lg text-sm transition-all active:scale-95">
+                        Зогсоох
+                    </button>
+                </div>
+            </div>
+
+            <!-- Challenge Code -->
+            <div id="challengeBar" class="hidden bg-yellow-900/30 border border-yellow-800/50 rounded-xl p-4 mb-4">
+                <p class="text-sm text-yellow-300 mb-2">📩 Instagram баталгаажуулах код илгээлээ!</p>
+                <div class="flex gap-2">
+                    <input id="challengeInput" type="text" placeholder="6 оронтой код"
+                        class="flex-1 bg-gray-800 border border-yellow-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500 transition placeholder-gray-600" />
+                    <button onclick="submitChallenge()"
+                        class="bg-yellow-600 hover:bg-yellow-500 text-white font-medium px-4 py-2.5 rounded-lg text-sm transition-all active:scale-95">
+                        Илгээх
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sending indicator -->
+            <div id="sendingBar" class="hidden bg-purple-900/30 border border-purple-800/50 rounded-xl px-4 py-3 mb-4 flex items-center gap-3">
+                <span class="pulse-dot w-2.5 h-2.5 bg-purple-400 rounded-full inline-block"></span>
+                <span class="text-sm text-purple-300">Reel илгээж байна...</span>
+            </div>
+
+            <!-- Logs -->
+            <div class="bg-gray-900 rounded-xl border border-gray-800 overflow-hidden mb-4">
+                <div class="px-4 py-3 border-b border-gray-800 flex justify-between items-center">
+                    <p class="text-xs text-gray-500 uppercase tracking-wide">Лог</p>
+                    <button onclick="clearLogs()" class="text-xs text-gray-600 hover:text-gray-400 transition">Цэвэрлэх</button>
+                </div>
+                <div id="logs" class="p-4 h-80 overflow-y-auto font-mono text-xs leading-relaxed text-gray-400 space-y-0.5">
+                    <p class="text-gray-600">Хүлээж байна...</p>
+                </div>
+            </div>
+
+            <!-- Logout -->
+            <button onclick="doLogout()" class="text-xs text-gray-600 hover:text-red-400 transition">
+                👋 Гарах
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let logIndex = 0;
+        let polling = null;
+
+        async function fetchStatus() {
+            try {
+                const res = await fetch("/api/status");
+                const d = await res.json();
+
+                document.getElementById("account").textContent = d.logged_in ? `@${d.username} ✅` : "Холбогдоогүй ❌";
+                document.getElementById("account").className = `text-sm font-medium mt-1 ${d.logged_in ? "text-green-400" : "text-red-400"}`;
+
+                // Update target list
+                const tl = document.getElementById("targetList");
+                if (d.targets && d.targets.length > 0) {
+                    tl.innerHTML = d.targets.map(t => `
+                        <div class="flex items-center justify-between bg-gray-800 rounded-lg px-3 py-2">
+                            <span class="text-sm">@${t.username} <span class="text-gray-500">(${t.fullname})</span></span>
+                            <button onclick="removeTarget('${t.username}')" class="text-red-400 hover:text-red-300 text-xs transition">✕ Хасах</button>
+                        </div>
+                    `).join("");
+                } else {
+                    tl.innerHTML = '<p class="text-gray-600 text-xs">Хүн нэмээгүй байна</p>';
+                }
+
+                document.getElementById("totalSent").textContent = d.total_sent;
+                document.getElementById("batchProgress").textContent = `${d.current_batch_sent}/${d.current_batch_total}`;
+
+                const sendBtn = document.getElementById("sendBtn");
+                const stopBtn = document.getElementById("stopBtn");
+                const sendingBar = document.getElementById("sendingBar");
+                const input = document.getElementById("hashtagInput");
+
+                if (d.sending) {
+                    sendBtn.classList.add("hidden");
+                    stopBtn.classList.remove("hidden");
+                    sendingBar.classList.remove("hidden");
+                    input.disabled = true;
+                    input.classList.add("opacity-50");
+                } else {
+                    sendBtn.classList.remove("hidden");
+                    stopBtn.classList.add("hidden");
+                    sendingBar.classList.add("hidden");
+                    input.disabled = false;
+                    input.classList.remove("opacity-50");
+                }
+
+                // Challenge code
+                const cBar = document.getElementById("challengeBar");
+                if (d.challenge_pending) {
+                    cBar.classList.remove("hidden");
+                } else {
+                    cBar.classList.add("hidden");
+                }
+
+                // Auto-switch to app when logged in
+                if (d.logged_in && !document.getElementById("loginSection").classList.contains("hidden")) {
+                    document.getElementById("loginSection").classList.add("hidden");
+                    document.getElementById("appSection").classList.remove("hidden");
+                }
+            } catch (e) {}
+        }
+
+        async function fetchLogs() {
+            try {
+                const res = await fetch(`/api/logs?after=${logIndex}`);
+                const d = await res.json();
+                if (d.logs.length > 0) {
+                    const container = document.getElementById("logs");
+                    if (logIndex === 0) container.innerHTML = "";
+                    d.logs.forEach(log => {
+                        const p = document.createElement("p");
+                        p.className = "log-line";
+                        p.textContent = log;
+                        if (log.includes("✅")) p.classList.add("text-green-400");
+                        else if (log.includes("❌") || log.includes("⚠️")) p.classList.add("text-red-400");
+                        else if (log.includes("💌")) p.classList.add("text-purple-300");
+                        else if (log.includes("🔍") || log.includes("🎯")) p.classList.add("text-blue-300");
+                        container.appendChild(p);
+                    });
+                    logIndex += d.logs.length;
+                    container.scrollTop = container.scrollHeight;
+                }
+            } catch (e) {}
+        }
+
+        async function startSend() {
+            const input = document.getElementById("hashtagInput");
+            const val = input.value.trim();
+            if (!val) { input.focus(); return; }
+
+            try {
+                const res = await fetch("/api/send", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ hashtags: val })
+                });
+                const d = await res.json();
+                if (d.error) alert(d.error);
+            } catch (e) {
+                alert("Алдаа: " + e.message);
+            }
+        }
+
+        async function stopSend() {
+            await fetch("/api/stop", { method: "POST" });
+        }
+
+        function clearLogs() {
+            document.getElementById("logs").innerHTML = '<p class="text-gray-600">Цэвэрлэгдсэн.</p>';
+        }
+
+        async function doLogin() {
+            const username = document.getElementById("loginUsername").value.trim();
+            const password = document.getElementById("loginPassword").value.trim();
+            const proxy = document.getElementById("loginProxy").value.trim();
+            const errEl = document.getElementById("loginError");
+            const loadEl = document.getElementById("loginLoading");
+            const btn = document.getElementById("loginBtn");
+
+            if (!username || !password) {
+                errEl.textContent = "Хаяг болон нууц үг оруулна уу!";
+                errEl.classList.remove("hidden");
+                return;
+            }
+
+            errEl.classList.add("hidden");
+            loadEl.classList.remove("hidden");
+            btn.disabled = true;
+            btn.classList.add("opacity-50");
+
+            try {
+                const res = await fetch("/api/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password, proxy })
+                });
+                const d = await res.json();
+                if (d.error) {
+                    errEl.textContent = d.error;
+                    errEl.classList.remove("hidden");
+                    loadEl.classList.add("hidden");
+                    btn.disabled = false;
+                    btn.classList.remove("opacity-50");
+                } else {
+                    // Login async болсон учраас app section руу шилжүүлж лог харуулна
+                    document.getElementById("loginSection").classList.add("hidden");
+                    document.getElementById("appSection").classList.remove("hidden");
+                    logIndex = 0;
+                    loadEl.classList.add("hidden");
+                    btn.disabled = false;
+                    btn.classList.remove("opacity-50");
+                }
+            } catch (e) {
+                errEl.textContent = "Сервертэй холбогдож чадсангүй!";
+                errEl.classList.remove("hidden");
+                loadEl.classList.add("hidden");
+                btn.disabled = false;
+                btn.classList.remove("opacity-50");
+            }
+        }
+
+        async function submitChallenge() {
+            const input = document.getElementById("challengeInput");
+            const code = input.value.trim();
+            if (!code) { input.focus(); return; }
+            await fetch("/api/challenge", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code })
+            });
+            input.value = "";
+        }
+
+        async function addTarget() {
+            const input = document.getElementById("targetInput");
+            const val = input.value.trim();
+            if (!val) { input.focus(); return; }
+            try {
+                const res = await fetch("/api/add_target", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ target: val })
+                });
+                const d = await res.json();
+                if (d.error) alert(d.error);
+                else input.value = "";
+            } catch (e) { alert("Алдаа: " + e.message); }
+        }
+
+        async function removeTarget(username) {
+            await fetch("/api/remove_target", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ target: username })
+            });
+        }
+
+        async function doLogout() {
+            await fetch("/api/logout", { method: "POST" });
+            document.getElementById("appSection").classList.add("hidden");
+            document.getElementById("loginSection").classList.remove("hidden");
+            logIndex = 0;
+        }
+
+        // Enter key to send
+        document.getElementById("hashtagInput").addEventListener("keydown", e => {
+            if (e.key === "Enter") startSend();
+        });
+        document.getElementById("targetInput").addEventListener("keydown", e => {
+            if (e.key === "Enter") addTarget();
+        });
+        document.getElementById("loginPassword").addEventListener("keydown", e => {
+            if (e.key === "Enter") doLogin();
+        });
+
+        // Check if already logged in
+        async function checkLogin() {
+            const res = await fetch("/api/status");
+            const d = await res.json();
+            if (d.logged_in) {
+                document.getElementById("loginSection").classList.add("hidden");
+                document.getElementById("appSection").classList.remove("hidden");
+            }
+        }
+        checkLogin();
+
+        // Poll every second
+        setInterval(() => { fetchStatus(); fetchLogs(); }, 1000);
+        fetchStatus();
+        fetchLogs();
+    </script>
+</body>
+</html>
